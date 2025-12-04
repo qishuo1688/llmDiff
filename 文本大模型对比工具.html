@@ -441,6 +441,53 @@
                 grid-template-columns: 1fr;
             }
         }
+
+        .input-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+            padding: 0 5px;
+        }
+
+        .word-count {
+            color: #8892b0;
+            font-size: 12px;
+        }
+
+        .action-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #e4e6ea;
+            padding: 4px 12px;
+            font-size: 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 8px;
+            transition: all 0.2s;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .send-model-btn {
+            background: rgba(63, 81, 181, 0.3);
+            border: 1px solid #3f51b5;
+            color: #aeb9ff;
+            padding: 8px 16px;
+            font-size: 13px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 10px;
+            width: 100%;
+            transition: all 0.2s;
+            grid-column: 1 / -1;
+        }
+
+        .send-model-btn:hover {
+            background: rgba(63, 81, 181, 0.5);
+        }
     </style>
 </head>
 <body>
@@ -451,13 +498,49 @@
             <!-- 公共配置区域：系统提示词 + 用户提示词 -->
             <div class="common-config">
                 <div class="system-prompt-group config-group">
-                    <label for="systemPrompt">System Prompt (All Models Share This):</label>
-                    <textarea id="systemPrompt" class="system-prompt-common" placeholder="Instructions for all models (e.g., You are a helpful assistant that explains complex concepts simply)...">You are a helpful assistant that explains complex concepts in simple terms. Keep your response concise and easy to understand.</textarea>
+                    <label for="systemPrompt">系统提示词（所有模型共享）：</label>
+                    <textarea id="systemPrompt" class="system-prompt-common" oninput="updateWordCount(this, 'systemPromptCount')" placeholder="所有模型的指令（例如：你是一个乐于助人的助手，用简单的语言解释复杂的概念）...">你是一个乐于助人的助手，用简单的语言解释复杂的概念。保持回答简洁易懂。</textarea>
+                    <div class="input-controls">
+                        <span class="word-count" id="systemPromptCount">字数：19</span>
+                        <div>
+                            <button class="action-btn" onclick="clearText('systemPrompt')">清空</button>
+                            <button class="action-btn" onclick="copyText('systemPrompt')">复制</button>
+                        </div>
+                    </div>
                 </div>
                 
                 <div class="prompt-group config-group">
-                    <label for="prompt">User Prompt:</label>
-                    <textarea id="prompt" placeholder="Enter your user prompt here...">Explain the concept of machine learning in simple terms.</textarea>
+                    <label for="prompt">用户提示词：</label>
+                    <textarea id="prompt" oninput="updateWordCount(this, 'userPromptCount')" placeholder="在此输入用户提示词...">用简单的语言解释机器学习的概念。</textarea>
+                    <div class="input-controls">
+                        <span class="word-count" id="userPromptCount">字数：8</span>
+                        <div>
+                            <button class="action-btn" onclick="clearText('prompt')">清空</button>
+                            <button class="action-btn" onclick="copyText('prompt')">复制</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 全局模型设置 -->
+                <div class="global-settings-group config-group" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.1);">
+                    <label>全局模型设置（应用于所有模型）：</label>
+                    <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 150px;">
+                            <label for="globalTemperature" style="font-size: 12px;">温度 (Temperature):</label>
+                            <input type="number" id="globalTemperature" min="0" max="2" step="0.1" value="0.7" placeholder="0.7">
+                        </div>
+                        <div style="flex: 1; min-width: 150px;">
+                            <label for="globalTopP" style="font-size: 12px;">Top-p:</label>
+                            <input type="number" id="globalTopP" min="0" max="1" step="0.1" value="1.0" placeholder="1.0">
+                        </div>
+                        <div style="flex: 1; min-width: 150px;">
+                            <label for="globalMaxTokens" style="font-size: 12px;">最大Token数 (Max Tokens):</label>
+                            <input type="number" id="globalMaxTokens" min="-1" value="1000" placeholder="1000">
+                        </div>
+                        <div style="display: flex; align-items: flex-end;">
+                            <button class="action-btn" style="padding: 12px 20px; background: rgba(100, 255, 218, 0.1); border-color: #64ffda; color: #64ffda;" onclick="applyGlobalSettings(this)">应用到所有</button>
+                        </div>
+                    </div>
                 </div>
             </div>
             
@@ -466,20 +549,20 @@
                 <!-- 默认模型1 -->
                 <div class="model-group" data-model-index="0">
                     <div class="model-group-header">
-                        <span class="model-group-title">Model 1</span>
+                        <span class="model-group-title">模型 1</span>
                         <button class="remove-model-btn" onclick="removeModelGroup(0)" disabled>×</button>
                     </div>
                     <div class="config-group">
-                        <label for="endpoint0">Endpoint:</label>
+                        <label for="endpoint0">接口地址 (Endpoint):</label>
                         <input type="text" id="endpoint0" placeholder="http://localhost:1234/v1/chat/completions" 
                                value="http://localhost:1234/v1/chat/completions">
                     </div>
                     <div class="config-group">
-                        <label for="model0">Model Name:</label>
+                        <label for="model0">模型名称:</label>
                         <input type="text" id="model0" placeholder="gpt-4" value="gpt-4">
                     </div>
                     <div class="config-group">
-                        <label for="temperature0">Temperature (0-2):</label>
+                        <label for="temperature0">温度 (Temperature 0-2):</label>
                         <input type="number" id="temperature0" min="0" max="2" step="0.1" value="0.7">
                     </div>
                     <div class="config-group">
@@ -487,28 +570,29 @@
                         <input type="number" id="topP0" min="0" max="1" step="0.1" value="1.0">
                     </div>
                     <div class="config-group">
-                        <label for="maxTokens0">Max Tokens (-1 for unlimited):</label>
+                        <label for="maxTokens0">最大Token数 (-1 代表无限制):</label>
                         <input type="number" id="maxTokens0" min="-1" value="1000">
                     </div>
+                    <button class="send-model-btn" onclick="sendSingleRequest(0)">发送请求</button>
                 </div>
                 
                 <!-- 默认模型2 -->
                 <div class="model-group" data-model-index="1">
                     <div class="model-group-header">
-                        <span class="model-group-title">Model 2</span>
+                        <span class="model-group-title">模型 2</span>
                         <button class="remove-model-btn" onclick="removeModelGroup(1)">×</button>
                     </div>
                     <div class="config-group">
-                        <label for="endpoint1">Endpoint:</label>
+                        <label for="endpoint1">接口地址 (Endpoint):</label>
                         <input type="text" id="endpoint1" placeholder="http://localhost:1234/v1/chat/completions" 
                                value="http://localhost:1234/v1/chat/completions">
                     </div>
                     <div class="config-group">
-                        <label for="model1">Model Name:</label>
+                        <label for="model1">模型名称:</label>
                         <input type="text" id="model1" placeholder="claude-3-sonnet-20240229" value="claude-3-sonnet-20240229">
                     </div>
                     <div class="config-group">
-                        <label for="temperature1">Temperature (0-2):</label>
+                        <label for="temperature1">温度 (Temperature 0-2):</label>
                         <input type="number" id="temperature1" min="0" max="2" step="0.1" value="0.7">
                     </div>
                     <div class="config-group">
@@ -516,35 +600,51 @@
                         <input type="number" id="topP1" min="0" max="1" step="0.1" value="1.0">
                     </div>
                     <div class="config-group">
-                        <label for="maxTokens1">Max Tokens (-1 for unlimited):</label>
+                        <label for="maxTokens1">最大Token数 (-1 代表无限制):</label>
                         <input type="number" id="maxTokens1" min="-1" value="1000">
                     </div>
+                    <button class="send-model-btn" onclick="sendSingleRequest(1)">发送请求</button>
                 </div>
             </div>
             
             <!-- 添加模型按钮 -->
             <button class="add-model-btn" onclick="addModelGroup()">
-                <span>+</span> Add Another Model
+                <span>+</span> 添加另一个模型
             </button>
             
             <!-- 差异高亮开关 -->
             <div class="config-group">
                 <div class="toggle-container">
-                    <input type="checkbox" id="highlightToggle" checked>
+                    <input type="checkbox" id="highlightToggle">
                     <label for="highlightToggle" class="toggle-label">
-                        <span class="toggle-text">Enable Difference Highlighting</span>
+                        <span class="toggle-text">启用差异高亮</span>
                         <span class="toggle-switch"></span>
                     </label>
                 </div>
             </div>
+
+            <!-- 发送模式选择 -->
+            <div class="config-group" style="margin-top: 15px;">
+                <label style="margin-bottom: 10px; display: block;">请求模式：</label>
+                <div style="display: flex; gap: 20px;">
+                    <div class="toggle-label">
+                        <input type="radio" id="modeSequential" name="requestMode" value="sequential" checked style="width: auto; margin-right: 8px;">
+                        <label for="modeSequential" style="margin-bottom: 0; cursor: pointer; color: #e4e6ea; font-weight: normal;">顺序发送 (依次发送)</label>
+                    </div>
+                    <div class="toggle-label">
+                        <input type="radio" id="modeParallel" name="requestMode" value="parallel" style="width: auto; margin-right: 8px;">
+                        <label for="modeParallel" style="margin-bottom: 0; cursor: pointer; color: #e4e6ea; font-weight: normal;">并发发送 (同时发送)</label>
+                    </div>
+                </div>
+            </div>
             
             <!-- 对比按钮 -->
-            <button class="compare-btn" onclick="compareResponses()">Compare Responses</button>
+            <button class="compare-btn" onclick="compareResponses()">对比响应</button>
         </div>
         
         <div id="loading" class="loading" style="display: none;">
             <div class="spinner"></div>
-            <p>Comparing responses...</p>
+            <p>正在对比响应...</p>
         </div>
         
         <div id="results" class="results" style="display: none;">
@@ -593,21 +693,21 @@
             // 填充组内容（不含系统提示词，使用公共配置）
             newGroup.innerHTML = `
                 <div class="model-group-header">
-                    <span class="model-group-title">Model ${newIndex + 1}</span>
+                    <span class="model-group-title">模型 ${newIndex + 1}</span>
                     <button class="remove-model-btn" onclick="removeModelGroup(${newIndex})">×</button>
                 </div>
                 <div class="config-group">
-                    <label for="endpoint${newIndex}">Endpoint:</label>
+                    <label for="endpoint${newIndex}">接口地址 (Endpoint):</label>
                     <input type="text" id="endpoint${newIndex}" placeholder="API Endpoint URL" 
                            value="${defaultEndpoint}">
                 </div>
                 <div class="config-group">
-                    <label for="model${newIndex}">Model Name:</label>
+                    <label for="model${newIndex}">模型名称:</label>
                     <input type="text" id="model${newIndex}" placeholder="Model identifier" 
                            value="${defaultModel}">
                 </div>
                 <div class="config-group">
-                    <label for="temperature${newIndex}">Temperature (0-2):</label>
+                    <label for="temperature${newIndex}">温度 (Temperature 0-2):</label>
                     <input type="number" id="temperature${newIndex}" min="0" max="2" step="0.1" value="0.7">
                 </div>
                 <div class="config-group">
@@ -615,15 +715,40 @@
                     <input type="number" id="topP${newIndex}" min="0" max="1" step="0.1" value="1.0">
                 </div>
                 <div class="config-group">
-                    <label for="maxTokens${newIndex}">Max Tokens (-1 for unlimited):</label>
+                    <label for="maxTokens${newIndex}">最大Token数 (-1 代表无限制):</label>
                     <input type="number" id="maxTokens${newIndex}" min="-1" value="1000">
                 </div>
+                <button class="send-model-btn" onclick="sendSingleRequest(${newIndex})">发送请求</button>
             `;
             
             modelGroups.appendChild(newGroup);
             
             // 如果模型数量超过2个，启用所有删除按钮
             updateRemoveButtonStates();
+        }
+
+        /**
+         * Apply global settings to all models
+         */
+        function applyGlobalSettings(btnElement) {
+            const globalTemp = document.getElementById('globalTemperature').value;
+            const globalTopP = document.getElementById('globalTopP').value;
+            const globalMaxTokens = document.getElementById('globalMaxTokens').value;
+
+            const modelGroups = document.querySelectorAll('.model-group');
+            modelGroups.forEach(group => {
+                const index = group.dataset.modelIndex;
+                if (globalTemp !== '') document.getElementById(`temperature${index}`).value = globalTemp;
+                if (globalTopP !== '') document.getElementById(`topP${index}`).value = globalTopP;
+                if (globalMaxTokens !== '') document.getElementById(`maxTokens${index}`).value = globalMaxTokens;
+            });
+            
+            // Show feedback
+            if (btnElement) {
+                const originalText = btnElement.textContent;
+                btnElement.textContent = '已应用！';
+                setTimeout(() => btnElement.textContent = originalText, 1000);
+            }
         }
 
         /**
@@ -641,7 +766,7 @@
                 const remainingGroups = modelGroups.querySelectorAll('.model-group');
                 remainingGroups.forEach((group, newIndex) => {
                     group.dataset.modelIndex = newIndex;
-                    group.querySelector('.model-group-title').textContent = `Model ${newIndex + 1}`;
+                    group.querySelector('.model-group-title').textContent = `模型 ${newIndex + 1}`;
                     
                     // 更新输入框ID和关联标签
                     group.querySelector('[id^="endpoint"]').id = `endpoint${newIndex}`;
@@ -659,6 +784,12 @@
                     group.querySelector('[id^="maxTokens"]').id = `maxTokens${newIndex}`;
                     group.querySelector('[id^="maxTokens"]').previousElementSibling.htmlFor = `maxTokens${newIndex}`;
                     
+                    // Update send request button
+                    const sendBtn = group.querySelector('.send-model-btn');
+                    if (sendBtn) {
+                        sendBtn.setAttribute('onclick', `sendSingleRequest(${newIndex})`);
+                    }
+
                     // 更新删除按钮的点击事件
                     const removeBtn = group.querySelector('.remove-model-btn');
                     removeBtn.setAttribute('onclick', `removeModelGroup(${newIndex})`);
@@ -695,7 +826,7 @@
             
             // 验证必填项
             if (!userPrompt) {
-                alert('Please enter a user prompt');
+                alert('请输入用户提示词');
                 return;
             }
             
@@ -712,25 +843,25 @@
                 
                 // 基础验证
                 if (!endpoint || !model) {
-                    alert(`Please fill in endpoint and model name for Model ${index + 1}`);
+                    alert(`请填写模型 ${index + 1} 的接口地址和名称`);
                     isValid = false;
                     return;
                 }
                 
                 if (isNaN(temperature) || temperature < 0 || temperature > 2) {
-                    alert(`Temperature for Model ${index + 1} must be between 0 and 2`);
+                    alert(`模型 ${index + 1} 的温度必须在 0 到 2 之间`);
                     isValid = false;
                     return;
                 }
                 
                 if (isNaN(topP) || topP < 0 || topP > 1) {
-                    alert(`Top-p for Model ${index + 1} must be between 0 and 1`);
+                    alert(`模型 ${index + 1} 的 Top-p 必须在 0 到 1 之间`);
                     isValid = false;
                     return;
                 }
                 
                 if (isNaN(maxTokens) || maxTokens < -1) {
-                    alert(`Max Tokens for Model ${index + 1} must be -1 or greater`);
+                    alert(`模型 ${index + 1} 的最大Token数必须大于等于 -1`);
                     isValid = false;
                     return;
                 }
@@ -751,17 +882,38 @@
             document.getElementById('loading').style.display = 'block';
             document.getElementById('results').style.display = 'none';
             
+            // 获取发送模式
+            const isSequential = document.getElementById('modeSequential').checked;
+
             try {
-                // 并行调用所有模型的API（提高效率）
-                const results = await Promise.all(
-                    modelConfigs.map(config => callModel(config, systemPrompt, userPrompt))
-                );
+                let results = [];
+                
+                if (isSequential) {
+                    // 依次发送
+                    for (let i = 0; i < modelConfigs.length; i++) {
+                        const config = modelConfigs[i];
+                        // 更新加载提示
+                        const loadingText = document.querySelector('#loading p');
+                        if (loadingText) loadingText.textContent = `正在对比响应... (模型 ${i + 1}/${modelConfigs.length}: ${config.model})`;
+                        
+                        const result = await callModel(config, systemPrompt, userPrompt);
+                        results.push(result);
+                    }
+                } else {
+                    // 同时发送 (Parallel)
+                    const loadingText = document.querySelector('#loading p');
+                    if (loadingText) loadingText.textContent = '正在对比响应... (所有模型并发进行)';
+                    
+                    results = await Promise.all(
+                        modelConfigs.map(config => callModel(config, systemPrompt, userPrompt))
+                    );
+                }
                 
                 // 展示对比结果
                 displayResults(results, systemPrompt, userPrompt);
             } catch (error) {
                 console.error('Error comparing responses:', error);
-                displayError('Error comparing responses: ' + error.message);
+                displayError('对比响应出错：' + error.message);
             } finally {
                 // 无论成功失败，都隐藏加载状态
                 document.getElementById('loading').style.display = 'none';
@@ -900,26 +1052,27 @@
                 // 创建指标卡片
                 const metricCard = document.createElement('div');
                 metricCard.className = 'metric-card';
+                metricCard.id = `metric-card-${index}`;
                 metricCard.innerHTML = `
-                    <div class="metric-title">Model ${index + 1}: ${result.modelName}</div>
+                    <div class="metric-title">模型 ${index + 1}: ${result.modelName}</div>
                     <div class="metric-item">
-                        <span class="metric-label">Response Time:</span>
+                        <span class="metric-label">响应时间：</span>
                         <span class="metric-value">${result.responseTime}ms</span>
                     </div>
                     <div class="metric-item">
-                        <span class="metric-label">Prompt Tokens:</span>
+                        <span class="metric-label">提示词Token数：</span>
                         <span class="metric-value">${result.promptTokens}</span>
                     </div>
                     <div class="metric-item">
-                        <span class="metric-label">Completion Tokens:</span>
+                        <span class="metric-label">生成Token数：</span>
                         <span class="metric-value">${result.completionTokens}</span>
                     </div>
                     <div class="metric-item">
-                        <span class="metric-label">Total Tokens:</span>
+                        <span class="metric-label">总Token数：</span>
                         <span class="metric-value">${result.totalTokens}</span>
                     </div>
                     <div class="metric-item">
-                        <span class="metric-label">Temperature:</span>
+                        <span class="metric-label">温度：</span>
                         <span class="metric-value">${result.temperature}</span>
                     </div>
                     <div class="metric-item">
@@ -927,8 +1080,8 @@
                         <span class="metric-value">${result.topP}</span>
                     </div>
                     <div class="metric-item">
-                        <span class="metric-label">Max Tokens:</span>
-                        <span class="metric-value">${result.maxTokens === -1 ? 'Unlimited' : result.maxTokens}</span>
+                        <span class="metric-label">最大Token数：</span>
+                        <span class="metric-value">${result.maxTokens === -1 ? '无限制' : result.maxTokens}</span>
                     </div>
                 `;
                 metricsContainer.appendChild(metricCard);
@@ -936,6 +1089,7 @@
                 // 创建响应卡片
                 const responseCard = document.createElement('div');
                 responseCard.className = 'response-card';
+                responseCard.id = `response-card-${index}`;
                 
                 let responseContent = '';
                 if (highlightEnabled && index > 0) {
@@ -947,9 +1101,18 @@
                     responseContent = escapeHtml(result.content);
                 }
                 
+                const responseWordCount = calculateWordCount(result.content);
+
                 responseCard.innerHTML = `
-                    <div class="response-title">Model ${index + 1} Response (${result.modelName})</div>
-                    <div class="response-content">${responseContent || 'No response content'}</div>
+                    <div class="response-title">模型 ${index + 1} 响应 (${result.modelName})</div>
+                    <div class="response-content" id="response-content-${index}">${responseContent || '无响应内容'}</div>
+                    <div class="input-controls">
+                        <span class="word-count">字数：${responseWordCount}</span>
+                        <div>
+                            <button class="action-btn" onclick="document.getElementById('response-content-${index}').innerText = '';">清空</button>
+                            <button class="action-btn" onclick="copyContent(document.getElementById('response-content-${index}').innerText, this)">复制</button>
+                        </div>
+                    </div>
                 `;
                 responsesContainer.appendChild(responseCard);
             });
@@ -1024,10 +1187,10 @@
             // 显示错误信息
             responsesContainer.innerHTML = `
                 <div class="response-card">
-                    <div class="response-title">Error</div>
+                    <div class="response-title">错误</div>
                     <div class="response-content">
                         <div class="error">
-                            <strong>Error:</strong> ${message}
+                            <strong>出错：</strong> ${message}
                         </div>
                     </div>
                 </div>
@@ -1036,6 +1199,237 @@
             // 显示结果区域（用于展示错误）
             document.getElementById('results').style.display = 'block';
         }
+
+        /**
+         * Calculate word count supporting both English (words) and Chinese (characters)
+         */
+        function calculateWordCount(text) {
+            if (!text) return 0;
+            text = text.trim();
+            if (!text) return 0;
+            
+            // Count CJK characters
+            const cjkMatch = text.match(/[\u4e00-\u9fa5\u3040-\u30ff\u3400-\u4dbf\uf900-\ufaff\uff66-\uff9f]/g);
+            const cjkCount = cjkMatch ? cjkMatch.length : 0;
+            
+            // Replace CJK characters with space
+            const nonCjkText = text.replace(/[\u4e00-\u9fa5\u3040-\u30ff\u3400-\u4dbf\uf900-\ufaff\uff66-\uff9f]/g, ' ');
+            
+            // Count other words (split by whitespace)
+            const otherWords = nonCjkText.split(/\s+/).filter(w => w.length > 0);
+            
+            return cjkCount + otherWords.length;
+        }
+
+        /**
+         * Update word count for a textarea
+         */
+        function updateWordCount(textarea, countId) {
+            const text = textarea.value || '';
+            const count = calculateWordCount(text);
+            document.getElementById(countId).textContent = `字数：${count}`;
+        }
+
+        /**
+         * Clear text from a textarea
+         */
+        function clearText(elementId) {
+            const element = document.getElementById(elementId);
+            if (element) {
+                element.value = '';
+                // Trigger input event to update word count
+                element.dispatchEvent(new Event('input'));
+            }
+        }
+
+        /**
+         * Copy text from an element
+         */
+        function copyText(elementId) {
+            const element = document.getElementById(elementId);
+            if (element) {
+                const text = element.value || element.innerText;
+                navigator.clipboard.writeText(text).then(() => {
+                    // Optional feedback
+                });
+            }
+        }
+
+        /**
+         * Copy content directly
+         */
+        function copyContent(text, btnElement) {
+             navigator.clipboard.writeText(text).then(() => {
+                const originalText = btnElement.textContent;
+                btnElement.textContent = '已复制！';
+                setTimeout(() => btnElement.textContent = originalText, 2000);
+            });
+        }
+
+        /**
+         * Send request for a single model
+         */
+        async function sendSingleRequest(index) {
+            const systemPrompt = document.getElementById('systemPrompt').value.trim();
+            const userPrompt = document.getElementById('prompt').value.trim();
+            
+            if (!userPrompt) {
+                alert('Please enter a user prompt');
+                return;
+            }
+
+            const endpoint = document.getElementById(`endpoint${index}`).value.trim();
+            const model = document.getElementById(`model${index}`).value.trim();
+            const temperature = parseFloat(document.getElementById(`temperature${index}`).value);
+            const topP = parseFloat(document.getElementById(`topP${index}`).value);
+            const maxTokens = parseInt(document.getElementById(`maxTokens${index}`).value);
+
+            if (!endpoint || !model) {
+                alert(`Please fill in endpoint and model name for Model ${index + 1}`);
+                return;
+            }
+
+            const config = {
+                index,
+                endpoint,
+                model,
+                temperature,
+                topP,
+                maxTokens: maxTokens === -1 ? undefined : maxTokens
+            };
+
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            
+            // Ensure results area is visible
+            document.getElementById('results').style.display = 'block';
+            
+            // Update common prompts display
+            document.getElementById('commonSystemPromptDisplay').innerHTML = escapeHtml(systemPrompt || 'None');
+            document.getElementById('commonUserPromptDisplay').innerHTML = escapeHtml(userPrompt);
+
+            try {
+                const result = await callModel(config, systemPrompt, userPrompt);
+                
+                // Update or append result for this model
+                updateSingleResult(index, result);
+            } catch (error) {
+                console.error('Error sending request:', error);
+                alert('出错：' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        /**
+         * Update or create result card for a single model
+         */
+        function updateSingleResult(index, result) {
+            const metricsContainer = document.getElementById('metricsContainer');
+            const responsesContainer = document.getElementById('responsesContainer');
+            
+            // Remove existing cards for this model index if any
+            // This is a bit tricky because we don't have IDs on the cards.
+            // Let's add IDs to the cards in displayResults and here.
+            
+            const existingMetric = document.getElementById(`metric-card-${index}`);
+            if (existingMetric) existingMetric.remove();
+            
+            const existingResponse = document.getElementById(`response-card-${index}`);
+            if (existingResponse) existingResponse.remove();
+
+            // Create Metric Card
+            const metricCard = document.createElement('div');
+            metricCard.className = 'metric-card';
+            metricCard.id = `metric-card-${index}`;
+            // Insert in order? For now just append.
+            // To insert in order, we would need placeholders.
+            // Let's just append for simplicity or try to insert before the next one.
+            
+            metricCard.innerHTML = `
+                <div class="metric-title">模型 ${index + 1}: ${result.modelName}</div>
+                <div class="metric-item">
+                    <span class="metric-label">响应时间：</span>
+                    <span class="metric-value">${result.responseTime}ms</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">提示词Token数：</span>
+                    <span class="metric-value">${result.promptTokens}</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">生成Token数：</span>
+                    <span class="metric-value">${result.completionTokens}</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">总Token数：</span>
+                    <span class="metric-value">${result.totalTokens}</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">温度：</span>
+                    <span class="metric-value">${result.temperature}</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Top-p:</span>
+                    <span class="metric-value">${result.topP}</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">最大Token数：</span>
+                    <span class="metric-value">${result.maxTokens === -1 ? '无限制' : result.maxTokens}</span>
+                </div>
+            `;
+            
+            // Insert logic
+            insertInOrder(metricsContainer, metricCard, index, 'metric-card-');
+
+            // Create Response Card
+            const responseCard = document.createElement('div');
+            responseCard.className = 'response-card';
+            responseCard.id = `response-card-${index}`;
+            
+            const responseWordCount = calculateWordCount(result.content);
+            // Escape content for attribute
+            const escapedContent = result.content.replace(/"/g, '&quot;');
+
+            responseCard.innerHTML = `
+                <div class="response-title">模型 ${index + 1} 响应 (${result.modelName})</div>
+                <div class="response-content" id="response-content-${index}">${escapeHtml(result.content)}</div>
+                <div class="input-controls">
+                    <span class="word-count">字数：${responseWordCount}</span>
+                    <div>
+                        <button class="action-btn" onclick="document.getElementById('response-content-${index}').innerText = '';">清空</button>
+                        <button class="action-btn" onclick="copyContent(document.getElementById('response-content-${index}').innerText, this)">复制</button>
+                    </div>
+                </div>
+            `;
+            
+            insertInOrder(responsesContainer, responseCard, index, 'response-card-');
+        }
+
+        function insertInOrder(container, element, index, prefix) {
+            const children = Array.from(container.children);
+            let inserted = false;
+            for (let i = 0; i < children.length; i++) {
+                const childId = children[i].id;
+                if (childId && childId.startsWith(prefix)) {
+                    const childIndex = parseInt(childId.replace(prefix, ''));
+                    if (childIndex > index) {
+                        container.insertBefore(element, children[i]);
+                        inserted = true;
+                        break;
+                    }
+                }
+            }
+            if (!inserted) {
+                container.appendChild(element);
+            }
+        }
+
+        // Initialize word counts
+        document.addEventListener('DOMContentLoaded', () => {
+            updateWordCount(document.getElementById('systemPrompt'), 'systemPromptCount');
+            updateWordCount(document.getElementById('prompt'), 'userPromptCount');
+        });
     </script>
+
 </body>
 </html>
